@@ -15,6 +15,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(const WallpaperQuery());
+    registerFallbackValue(SearchProvider.wallhaven);
   });
 
   group('SearchCubit', () {
@@ -23,6 +24,9 @@ void main() {
     setUp(() {
       repository = MockWallhavenRepository();
       when(() => repository.hasApiKey).thenReturn(false);
+      when(() => repository.provider).thenReturn(SearchProvider.wallhaven);
+      when(() => repository.setProvider(any())).thenReturn(null);
+      when(() => repository.updateUnsplashAccessKey(any())).thenReturn(null);
       when(
         () => repository.searchWallpapers(any()),
       ).thenAnswer((_) async => WallpaperList.empty);
