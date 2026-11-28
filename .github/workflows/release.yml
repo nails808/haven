@@ -4,15 +4,34 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 1.0.1). Leave empty to use pubspec version."
+        required: false
+        type: string
+      prerelease:
+        description: "Mark as pre-release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
   build_android:
-    name: Build Android
+    name: Build signed Android APK
     needs: [ci]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -20,42 +39,92 @@ jobs:
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
-          java-version: '17'
+          distribution: "temurin"
+          java-version: "17"
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: "stable"
           cache: true
 
       - name: Install Android SDK Platform 37
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37" "build-tools;35.0.0" || true
 
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build APK
+      - name: Decode release keystore
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is required for a production-signed APK"
+            exit 1
+          fi
+          if [ -z "${STORE_PASSWORD:-}" ] || [ -z "${KEY_PASSWORD:-}" ] || [ -z "${KEY_ALIAS:-}" ]; then
+            echo "::error::KEYSTORE_PASSWORD, KEY_PASSWORD, and KEY_ALIAS secrets are required"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > app/upload-keystore.jks
+          test -s app/upload-keystore.jks
+          cat > key.properties <<PROP
+          storePassword=${STORE_PASSWORD}
+          keyPassword=${KEY_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          storeFile=upload-keystore.jks
+          PROP
+          # Trim leading spaces from heredoc indent
+          sed -i 's/^[[:space:]]*//' key.properties
+          echo "Keystore restored ($(wc -c < app/upload-keystore.jks) bytes), alias=${KEY_ALIAS}"
+
+      - name: Build signed release APK
+        run: flutter build apk --release --split-per-abi
+
+      - name: Build universal signed APK
         run: flutter build apk --release
 
-      - name: Rename APK
-        run: mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/haven-app-android.apk
+      - name: Package APKs
+        id: apk
+        run: |
+          set -euo pipefail
+          OUT=build/app/outputs/flutter-apk
+          VERSION=$(grep '^version:' pubspec.yaml | head -1 | sed 's/version: //;s/+.*//')
+          mkdir -p dist
+          cp "$OUT/app-release.apk" "dist/haven-${VERSION}-universal.apk"
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            f="$OUT/app-${abi}-release.apk"
+            if [ -f "$f" ]; then
+              cp "$f" "dist/haven-${VERSION}-${abi}.apk"
+            fi
+          done
+          ls -la dist/
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK artifact
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: haven-app-android
-          path: build/app/outputs/flutter-apk/haven-app-android.apk
+          path: dist/*.apk
+          if-no-files-found: error
 
   build_windows:
     name: Build Windows
     needs: [ci]
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: "stable"
           cache: true
 
       - name: Get dependencies
@@ -66,26 +135,60 @@ jobs:
 
       - name: Create MSIX
         run: dart run msix:create
+        continue-on-error: true
 
       - name: Upload MSIX artifact
         uses: actions/upload-artifact@v4
         with:
           name: haven-app-windows
-          path: build/windows/x64/runner/Release/haven.msix
+          path: |
+            build/windows/x64/runner/Release/*.msix
+            build/windows/x64/runner/Release/haven.msix
+          if-no-files-found: warn
 
   create_release:
-    name: Create Release
+    name: Publish GitHub Release
     needs: [build_android, build_windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
 
-      - name: Create Release
-        uses: softprops/action-gh-release@v1
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Resolve tag / version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            INPUT="${{ github.event.inputs.version }}"
+            if [ -n "$INPUT" ]; then
+              TAG="v${INPUT#v}"
+            else
+              VER=$(grep '^version:' pubspec.yaml | head -1 | sed 's/version: //;s/+.*//')
+              TAG="v${VER}"
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Using release tag: $TAG"
+          find . -name '*.apk' -o -name '*.msix' | head -40
+
+      - name: Create or update latest release
+        uses: softprops/action-gh-release@v2
         with:
-          files: |
-            haven-app-android/haven-app-android.apk
-            haven-app-windows/haven.msix
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Haven ${{ steps.meta.outputs.tag }}
+          draft: false
+          prerelease: ${{ github.event.inputs.prerelease || false }}
+          make_latest: true
           generate_release_notes: true
+          files: |
+            haven-app-android/*.apk
+            haven-app-windows/*.msix
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
