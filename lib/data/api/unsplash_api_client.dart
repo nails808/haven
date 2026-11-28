@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:haven/data/api/wallhaven_api_client.dart';
 import 'package:haven/data/models/models.dart';
 import 'package:http/http.dart' as http;
 

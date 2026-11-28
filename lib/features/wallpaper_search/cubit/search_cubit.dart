@@ -9,9 +9,8 @@ import 'package:logging/logging.dart';
 part 'search_state.dart';
 
 class SearchCubit extends HydratedCubit<SearchState> {
-  SearchCubit(this._wallhavenRepository, {SettingsCubit? settingsCubit})
-      : _settingsCubit = settingsCubit,
-        super(const SearchState());
+  SearchCubit(this._wallhavenRepository, {SettingsCubit? this._settingsCubit})
+      : super(const SearchState());
 
   final WallhavenRepository _wallhavenRepository;
   final SettingsCubit? _settingsCubit;

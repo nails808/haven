@@ -55,7 +55,7 @@ class _SettingsPageState extends State<SettingsPage> {
             _unsplashKeyController.text = key;
           }
           if (mounted) {
-            context.read<SearchCubit>().refresh(query: '');
+            await context.read<SearchCubit>().refresh(query: '');
           }
         },
       ),
@@ -126,9 +126,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ],
                   selected: {state.provider},
-                  onSelectionChanged: (set) {
+                  onSelectionChanged: (set) async {
                     settingsCubit.setProvider(set.first);
-                    context.read<SearchCubit>().refresh(query: '');
+                    await context.read<SearchCubit>().refresh(query: '');
                   },
                 );
               },
@@ -145,7 +145,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 final current = state.atleast;
                 final index = kResolutionPresets.indexOf(current);
                 return DropdownButtonFormField<String>(
-                  value: index >= 0 ? current : '',
+                  initialValue: index >= 0 ? current : '',
                   decoration: const InputDecoration(
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.all(Radius.circular(16)),
@@ -163,10 +163,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       )
                       .toList(),
-                  onChanged: (value) {
+                  onChanged: (value) async {
                     if (value == null) return;
                     settingsCubit.setAtleast(value);
-                    context.read<SearchCubit>().refresh(query: '');
+                    await context.read<SearchCubit>().refresh(query: '');
                   },
                 );
               },

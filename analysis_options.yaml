@@ -10,6 +10,10 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  errors:
+    # Flutter 3.47+ material_ui split — entire codebase still on material.dart
+    deprecated_member_use: ignore
+
   exclude:
     - build/**
     - android/**
