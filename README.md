@@ -37,7 +37,13 @@ A modern, dark-themed wallpaper application powered by the [Wallhaven API](https
 ### 📤 Sharing
 - **Flexible Sharing:** Share wallpapers either as direct image files or web links through native share dialogs.
 
+### 🌐 Providers
+- **Wallhaven + Unsplash:** Switch providers in Settings; landscape search on both.
+- **Randomised results:** Client shuffle + Wallhaven seed so the same query is not a fixed order.
+
 ### ⚙️ API Key & Personalization
+- **QR key bridge:** Scan a QR code to enter Wallhaven / Unsplash keys on your phone (Cloudflare Worker session).
+
 - **Wallhaven API Integration:** Enter your personal Wallhaven API key to unlock user preferences and NSFW content.
 - **Key Privacy & Tools:** Obscure/reveal toggle, clipboard paste, and quick-clear actions for API keys.
 - **State Persistence:** Settings and queries are persisted across app restarts using `HydratedBloc`.
@@ -194,37 +200,29 @@ lib/
 
 ## Screenshots 📸
 
+| Home | Details | Settings (QR key) | Saved |
+| :---: | :---: | :---: | :---: |
+| ![Home](assets/screenshots/home.png) | ![Details](assets/screenshots/details.png) | ![Settings](assets/screenshots/settings.png) | ![Saved](assets/screenshots/saved.png) |
+
 ### Android
 
-|                        Home Page                        |                        Save Page                        |                        Profile Page                        |
-| ------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
-|![Home Page](assets/screenshots/Android_Screenshot_1.png)|![Save Page](assets/screenshots/Android_Screenshot_2.png)|![Profile Page](assets/screenshots/Android_Screenshot_3.png)|
+| Home | Saved | Settings |
+| :---: | :---: | :---: |
+| ![Home](assets/screenshots/Android_Screenshot_1.png) | ![Saved](assets/screenshots/Android_Screenshot_2.png) | ![Settings](assets/screenshots/Android_Screenshot_3.png) |
 
 ### iOS
 
-|                       Home Page                       |                       Save Page                       |                       Profile Page                       |
-| ----------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- |
-|![Home Page](assets/screenshots/iOS_Screenshot_1.png)|![Save Page](assets/screenshots/iOS_Screenshot_2.png)|![Profile Page](assets/screenshots/iOS_Screenshot_3.png)|
+| Home | Saved | Settings |
+| :---: | :---: | :---: |
+| ![Home](assets/screenshots/iOS_Screenshot_1.png) | ![Saved](assets/screenshots/iOS_Screenshot_2.png) | ![Settings](assets/screenshots/iOS_Screenshot_3.png) |
 
-### macOS
+### Desktop (macOS · Linux · Windows)
 
-|                        Home Page                        |                        Save Page                        |                        Profile Page                        |
-| ------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
-|![Home Page](assets/screenshots/macOS_Screenshot_1.png)|![Save Page](assets/screenshots/macOS_Screenshot_2.png)|![Profile Page](assets/screenshots/macOS_Screenshot_3.png)|
+| macOS | Linux | Windows |
+| :---: | :---: | :---: |
+| ![macOS](assets/screenshots/macOS_Screenshot_1.png) | ![Linux](assets/screenshots/linux_Screenshot_1.png) | ![Windows](assets/screenshots/Windows_Screenshot_1.png) |
 
-### Linux
-
-|                        Home Page                        |                        Save Page                        |
-| ------------------------------------------------------- | ------------------------------------------------------- |
-|![Home Page](assets/screenshots/linux_Screenshot_1.png)|![Save Page](assets/screenshots/linux_Screenshot_2.png)|
-
-### Windows
-
-|                         Home Page                         |                         Save Page                         |                         Profile Page                         |
-| --------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------ |
-|![Home Page](assets/screenshots/Windows_Screenshot_1.png)|![Save Page](assets/screenshots/Windows_Screenshot_2.png)|![Profile Page](assets/screenshots/Windows_Screenshot_3.png)|
-
-_\*Haven App supports Android, iOS, macOS, Linux, and Windows._
+_\*Haven runs on Android, iOS, macOS, Linux, and Windows. Mobile shots reflect the current dark Material 3 UI (Wallhaven + Unsplash, QR key bridge, resolution filter)._
 
 ---
 
